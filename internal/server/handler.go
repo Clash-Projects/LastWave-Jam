@@ -46,6 +46,29 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /og/{file}", h.handleOG)
 	h.registerAdminRoutes(mux)
 
+	// Installable browser client (works on iOS, Android, macOS, Linux and
+	// Windows). Keep these exact paths before the "/" invite fallback.
+	serveWebFile := func(route, file, contentType string) {
+		data, readErr := embeddedWebFS.ReadFile("web/" + file)
+		if readErr != nil {
+			return
+		}
+		mux.HandleFunc("GET "+route, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", contentType)
+			w.Header().Set("Cache-Control", "no-cache")
+			if file == "sw.js" {
+				w.Header().Set("Service-Worker-Allowed", "/")
+			}
+			_, _ = w.Write(data)
+		})
+	}
+	serveWebFile("/listen", "listen.html", "text/html; charset=utf-8")
+	serveWebFile("/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json")
+	serveWebFile("/sw.js", "sw.js", "application/javascript; charset=utf-8")
+	serveWebFile("/icon-180.png", "icon-180.png", "image/png")
+	serveWebFile("/icon-192.png", "icon-192.png", "image/png")
+	serveWebFile("/icon-512.png", "icon-512.png", "image/png")
+
 	// Serve self-contained invite landing page
 	indexHTML, err := embeddedWebFS.ReadFile("web/index.html")
 	if err == nil {

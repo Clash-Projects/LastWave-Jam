@@ -1,0 +1,34 @@
+{
+  "id": "/listen",
+  "name": "LastWave Jam",
+  "short_name": "Jam",
+  "description": "Join a LastWave listening room from any browser and listen together in sync.",
+  "start_url": "/listen",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#050607",
+  "theme_color": "#050607",
+  "categories": ["music", "social"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

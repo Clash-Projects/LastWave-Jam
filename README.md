@@ -5,9 +5,14 @@ High-performance, low-latency "Listen Together" and in-room chat server for [Las
 ## Production Service
 
 - **Web Landing / Invites:** [https://jam.clashprojects.qd.je](https://jam.clashprojects.qd.je)
+- **Browser PWA / Listen:** [https://jam.clashprojects.qd.je/listen](https://jam.clashprojects.qd.je/listen)
 - **Secure WebSocket:** `wss://jam.clashprojects.qd.je/ws`
 - **Health Status:** [https://jam.clashprojects.qd.je/health](https://jam.clashprojects.qd.je/health)
 - **Active Stats:** [https://jam.clashprojects.qd.je/stats](https://jam.clashprojects.qd.je/stats)
+
+> **Self-hosting for remote friends?** Tailscale is optional, not required.
+> See [docs/REMOTE-JAM.md](docs/REMOTE-JAM.md) for the private-network,
+> HTTPS/PWA and Onyx Hub away-from-home setup.
 
 ---
 
@@ -70,6 +75,9 @@ go test -race -v ./...
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
+| `/listen` | `GET` | Installable browser/PWA jam client (iOS, Android, mac, Linux, Windows) |
+| `/manifest.webmanifest` | `GET` | PWA manifest |
+| `/sw.js` | `GET` | PWA service worker |
 | `/health` | `GET` | Service status, uptime, and version |
 | `/stats` | `GET` | Active room count and total connected participants |
 | `/ws` | `GET` | WebSocket endpoint for real-time synchronization & chat |

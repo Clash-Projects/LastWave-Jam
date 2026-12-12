@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>LastWave Jam · Listen</title>
+  <meta name="description" content="Join a LastWave Jam room from any phone, tablet, Mac, Linux PC or Chromebook. No app required.">
+  <meta name="theme-color" content="#050607">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LastWave Jam">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Ccircle cx='512' cy='512' r='512' fill='%23C9FB00'/%3E%3Cg fill='%23012226'%3E%3Crect x='123' y='288' width='114' height='512' rx='57'/%3E%3Crect x='349' y='98' width='118' height='840' rx='59'/%3E%3Crect x='574' y='160' width='120' height='704' rx='60'/%3E%3Crect x='766' y='256' width='128' height='512' rx='64'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600;700&family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050607; --surface: rgba(255,255,255,.045); --surface-hi: rgba(255,255,255,.08);
+      --border: rgba(255,255,255,.09); --text: #f5f6f7; --muted: #9a9ca6; --faint: #5d5f69;
+      --lime: #c9fb00; --lime-soft: rgba(201,251,0,.12); --lime-line: rgba(201,251,0,.32);
+      --ink: #021a1c; --ok: #3ddc84; --danger: #ff6b6b; --radius: 22px;
+      --sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease: cubic-bezier(.16,1,.3,1);
+    }
+    *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+    body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    a { color: inherit; text-decoration: none; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+    :focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 10px; }
+    .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .ambient::before { content:''; position:absolute; inset:0; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 26px 26px; -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 38%, #000 25%, transparent 78%); mask-image: radial-gradient(ellipse 70% 60% at 50% 38%, #000 25%, transparent 78%); }
+    .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .5; }
+    .blob.a { width: min(60vw,640px); height: min(60vw,640px); top:-14%; left:50%; margin-left:-34%; background: radial-gradient(circle,rgba(201,251,0,.34),transparent 65%); }
+    .blob.b { width: min(55vw,560px); height: min(55vw,560px); bottom:-18%; right:-8%; background: radial-gradient(circle,rgba(10,125,120,.5),transparent 65%); }
+    .nav { position: sticky; top:0; z-index:30; background: rgba(5,6,7,.62); backdrop-filter: blur(16px) saturate(140%); border-bottom:1px solid var(--border); padding-top: env(safe-area-inset-top); }
+    .nav-in { max-width:1180px; margin:0 auto; height:64px; padding:0 max(clamp(16px,4vw,32px), env(safe-area-inset-left)); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { display:flex; align-items:center; gap:11px; min-width:0; }
+    .logo { width:34px; height:34px; flex:none; }
+    .brand-name { font-weight:700; font-size:16px; letter-spacing:-.015em; }
+    .brand-pill { font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.12em; padding:3px 8px; border-radius:99px; color:var(--lime); background:var(--lime-soft); border:1px solid var(--lime-line); }
+    .nav-actions { display:flex; align-items:center; gap:8px; }
+    .status { font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); padding:6px 10px; border:1px solid var(--border); border-radius:99px; background:var(--surface); }
+    .status.on { color:var(--ok); border-color:rgba(61,220,132,.35); }
+    .status.err { color:var(--danger); border-color:rgba(255,107,107,.35); }
+    main { position:relative; z-index:1; width:100%; max-width:1180px; margin:0 auto; padding: clamp(20px,5vw,48px) max(clamp(16px,4vw,32px), env(safe-area-inset-left)) clamp(24px,5vw,48px); }
+    .join-card { max-width:460px; margin: 6vh auto 0; padding: clamp(20px,4vw,30px); border-radius: calc(var(--radius) + 6px); background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.03)); border:1px solid var(--border); box-shadow:0 30px 80px -20px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.12); }
+    .eyebrow { display:inline-flex; align-items:center; gap:9px; font-family:var(--mono); font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--lime); padding:6px 11px; border-radius:99px; background:var(--lime-soft); border:1px solid var(--lime-line); }
+    h1 { margin-top:16px; font-size: clamp(26px,5vw,38px); line-height:1.05; letter-spacing:-.04em; font-weight:800; }
+    h1 em { font-style:normal; color:var(--lime); }
+    .lede { margin-top:10px; color:var(--muted); font-size:14.5px; line-height:1.55; }
+    .field { display:block; margin-top:18px; }
+    .field span { display:block; font-size:11px; font-family:var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin-bottom:6px; }
+    .field input { width:100%; height:52px; padding:0 14px; border-radius:15px; background:rgba(0,0,0,.35); border:1px solid var(--border); outline:0; color:var(--text); }
+    .field input:focus { border-color:var(--lime-line); box-shadow:0 0 0 4px rgba(201,251,0,.08); }
+    #code { font-family:var(--mono); font-weight:700; font-size:20px; letter-spacing:.28em; text-transform:uppercase; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 18px; border-radius:14px; border:1px solid transparent; font-weight:700; font-size:14px; transition: transform .2s var(--ease), filter .2s, background .2s; }
+    .btn:active { transform: scale(.98); }
+    .btn-primary { background:var(--lime); color:var(--ink); width:100%; margin-top:16px; }
+    .btn-primary:hover { filter:brightness(1.05); }
+    .btn-ghost { background:var(--surface); border-color:var(--border); color:var(--text); }
+    .btn-ghost:hover { background:var(--surface-hi); }
+    .btn-icon { width:46px; min-width:46px; padding:0; border-radius:50%; }
+    .notice { margin-top:14px; font-size:12.5px; color:var(--faint); line-height:1.5; }
+    .room { display:grid; gap:16px; grid-template-columns:1fr; }
+    @media (min-width: 900px) { .room { grid-template-columns: minmax(0,1.35fr) minmax(300px,.65fr); align-items:start; } }
+    .card { background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.025)); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+    .player-card { padding: clamp(14px,3vw,22px); }
+    .player-top { display:flex; align-items:center; gap:14px; }
+    .art { width:76px; height:76px; flex:none; border-radius:16px; background:var(--surface-hi); object-fit:cover; }
+    .now { min-width:0; flex:1; }
+    .now-label { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--lime); }
+    .now-title { margin-top:3px; font-size:clamp(18px,3vw,24px); font-weight:750; letter-spacing:-.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .now-artist { margin-top:2px; color:var(--muted); font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .stage { position:relative; margin-top:16px; border-radius:16px; overflow:hidden; background:#000; aspect-ratio:16/9; }
+    #yt { position:absolute; inset:0; width:100%; height:100%; }
+    .stage-empty { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:20px; color:var(--muted); font-size:13.5px; line-height:1.5; }
+    .tap-listen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:rgba(5,6,7,.72); backdrop-filter:blur(6px); color:var(--text); font-weight:700; z-index:3; }
+    .tap-listen span { font-size:13px; font-weight:500; color:var(--muted); }
+    .progress { margin-top:14px; }
+    .time { display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; color:var(--muted); }
+    input[type=range] { width:100%; accent-color:var(--lime); }
+    .controls { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:12px; }
+    .controls .btn-icon { background:var(--surface); border:1px solid var(--border); }
+    .controls .play { background:var(--lime); color:var(--ink); border:0; width:56px; min-width:56px; height:56px; font-size:20px; }
+    .controls .btn-icon:disabled, .controls .play:disabled { opacity:.35; cursor:not-allowed; }
+    .meta-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .pill { font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:5px 9px; border-radius:99px; border:1px solid var(--border); background:var(--surface); }
+    .side { display:grid; gap:16px; }
+    .card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:14px 16px 10px; }
+    .card-head h2 { font-size:12px; font-family:var(--mono); letter-spacing:.13em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+    .count { font-family:var(--mono); font-size:10px; color:var(--faint); }
+    .people, .queue, .chat { padding: 0 16px 14px; }
+    .person, .track { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.05); font-size:13.5px; }
+    .person:last-child, .track:last-child { border-bottom:0; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--ok); flex:none; }
+    .tag { margin-left:auto; font-family:var(--mono); font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--lime); }
+    .track-num { width:18px; font-family:var(--mono); font-size:10px; color:var(--faint); flex:none; }
+    .track-body { min-width:0; }
+    .track-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .track-artist { font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .chat-log { max-height:270px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding: 0 16px 10px; }
+    .msg { font-size:13px; line-height:1.45; word-break:break-word; }
+    .msg b { color:var(--lime); font-weight:600; }
+    .msg.sys { color:var(--faint); font-size:12px; font-style:italic; }
+    .chat-form { display:flex; gap:8px; padding: 8px 16px 16px; border-top:1px solid var(--border); }
+    .chat-form input { flex:1; min-width:0; height:42px; padding:0 12px; border-radius:12px; border:1px solid var(--border); background:rgba(0,0,0,.35); outline:0; }
+    .chat-form input:focus { border-color:var(--lime-line); }
+    .chat-form button { min-width:42px; height:42px; border-radius:12px; border:0; background:var(--lime); color:var(--ink); font-weight:800; }
+    .toast { position:fixed; left:50%; bottom:max(24px, env(safe-area-inset-bottom)); z-index:60; transform:translate(-50%,24px); opacity:0; pointer-events:none; padding:11px 16px; border-radius:99px; background:rgba(18,19,22,.94); border:1px solid var(--lime-line); font-size:13.5px; font-weight:600; transition: transform .35s var(--ease), opacity .25s; max-width: calc(100vw - 32px); text-align:center; }
+    .toast.show { transform:translate(-50%,0); opacity:1; }
+    .footer { position:relative; z-index:1; padding: 12px max(clamp(16px,4vw,32px), env(safe-area-inset-left)) calc(14px + env(safe-area-inset-bottom)); color:var(--faint); font-size:12px; display:flex; flex-wrap:wrap; gap:8px 18px; justify-content:space-between; max-width:1180px; margin:0 auto; }
+    .footer a { color:var(--muted); }
+    .footer a:hover { color:var(--lime); }
+    @media (max-width: 560px) { .brand-pill { display:none; } .nav-in { height:56px; } .art { width:64px; height:64px; } }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition-duration:.01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><div class="blob a"></div><div class="blob b"></div></div>
+  <header class="nav">
+    <div class="nav-in">
+      <a class="brand" href="/" aria-label="LastWave Jam home">
+        <svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true"><circle cx="512" cy="512" r="512" fill="#C9FB00"/><g fill="#012226"><rect x="123" y="288" width="114" height="512" rx="57"/><rect x="349" y="98" width="118" height="840" rx="59"/><rect x="574" y="160" width="120" height="704" rx="60"/><rect x="766" y="256" width="128" height="512" rx="64"/></g></svg>
+        <span class="brand-name">LastWave</span><span class="brand-pill">WEB JAM</span>
+      </a>
+      <div class="nav-actions">
+        <button id="install" class="btn btn-ghost hidden" type="button" style="min-height:36px;padding:0 12px;font-size:12px">Install</button>
+        <span id="status" class="status">Offline</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="join-view" class="join-card">
+      <span class="eyebrow">Listen together · no app needed</span>
+      <h1>Join the <em>jam</em> from any device.</h1>
+      <p class="lede">iPhone, iPad, Mac, Linux, Windows, Chromebook — if it has a browser, it can listen. Pick a name, enter the room code, and tap join.</p>
+      <form id="join-form" autocomplete="off">
+        <label class="field"><span>Room code</span><input id="code" inputmode="text" maxlength="12" placeholder="WAVE88" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+        <label class="field"><span>Your name</span><input id="name" maxlength="32" placeholder="Listener" autocomplete="nickname" required></label>
+        <button class="btn btn-primary" type="submit">Join room →</button>
+      </form>
+      <p class="notice">Browser listeners stream the song from YouTube in sync with the room. The host must allow browser guests in their LastWave app.</p>
+    </section>
+
+    <section id="room-view" class="room hidden">
+      <div class="card player-card">
+        <div class="player-top">
+          <img id="art" class="art" alt="" src="" onerror="this.style.visibility='hidden'">
+          <div class="now">
+            <div id="now-label" class="now-label">Waiting for the host</div>
+            <div id="title" class="now-title">Nothing playing yet</div>
+            <div id="artist" class="now-artist">The room will start when the host presses play.</div>
+          </div>
+        </div>
+        <div class="stage">
+          <div id="yt"></div>
+          <div id="stage-empty" class="stage-empty hidden">This song isn't available in the browser. The app still plays it on the host device.</div>
+          <button id="tap-listen" class="tap-listen hidden" type="button">▶ Tap to listen<span>Your browser needs one tap before audio can start</span></button>
+        </div>
+        <div class="progress">
+          <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+          <div class="time"><span id="pos">0:00</span><span id="dur">0:00</span></div>
+        </div>
+        <div class="controls">
+          <button id="prev" class="btn btn-icon" type="button" aria-label="Previous">⏮</button>
+          <button id="play" class="btn play" type="button" aria-label="Play or pause">▶</button>
+          <button id="next" class="btn btn-icon" type="button" aria-label="Next">⏭</button>
+        </div>
+        <div class="meta-row">
+          <span id="room-pill" class="pill">Room</span>
+          <span id="people-pill" class="pill">1 listening</span>
+          <span id="mode-pill" class="pill">Host controls</span>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="card">
+          <div class="card-head"><h2>In the room</h2><span id="people-count" class="count">0</span></div>
+          <div id="people" class="people"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Up next</h2><span id="queue-count" class="count">0</span></div>
+          <div id="queue" class="queue"><div class="msg sys">The host hasn't shared a queue yet.</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Chat</h2><button id="leave" class="btn btn-ghost" type="button" style="min-height:30px;padding:0 9px;font-size:11px">Leave</button></div>
+          <div id="chat" class="chat-log" aria-live="polite"></div>
+          <form id="chat-form" class="chat-form" autocomplete="off">
+            <input id="chat-input" maxlength="500" placeholder="Say something…" aria-label="Chat message">
+            <button type="submit" aria-label="Send">↑</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>© LastWave Jam · <a href="/">All rooms</a></span>
+    <span><a href="https://github.com/Clash-Projects/lastwave-jam" target="_blank" rel="noopener">Self-host it</a> · <a href="/?code=" id="open-app">Open in app</a></span>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    var params = new URLSearchParams(location.search);
+    var ws = null;
+    var wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+    var reconnectTimer = null;
+    var reconnects = 0;
+    var joined = false;
+    var roomCode = (params.get('code') || params.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    var me = { id: '', name: '', isHost: false, isCoHost: false };
+    var snap = null;
+    var playback = null;
+    var people = [];
+    var queue = [];
+    var chat = [];
+    var yt = null;
+    var ytReady = false;
+    var ytVideoId = '';
+    var applyingRemote = false;
+    var userWantsPlay = false;
+    var lastSyncAt = 0;
+    var deferredInstall = null;
+    var statusEl = $('status');
+
+    function showToast(msg) {
+      var t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+    }
+    function setStatus(text, cls) {
+      statusEl.textContent = text;
+      statusEl.className = 'status' + (cls ? ' ' + cls : '');
+    }
+    function fmt(ms) {
+      if (!isFinite(ms) || ms < 0) ms = 0;
+      var s = Math.floor(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60);
+      if (h > 0) return h + ':' + String(m % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      return m + ':' + String(s % 60).padStart(2, '0');
+    }
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+    function trackId(t) { return t && (t.id || t.videoId || '') || ''; }
+    function isYouTubeId(id) { return /^[A-Za-z0-9_-]{11}$/.test(id || ''); }
+
+    function connect() {
+      if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+      setStatus(joined ? 'Connecting…' : 'Offline', '');
+      var socket;
+      try { socket = new WebSocket(wsUrl); } catch (e) { scheduleReconnect(); return; }
+      ws = socket;
+      socket.onopen = function () {
+        reconnects = 0;
+        setStatus('Live', 'on');
+        if (joined) send('join_room', { room_code: roomCode, name: me.name });
+      };
+      socket.onmessage = function (ev) {
+        var msg;
+        try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        handle(msg.type, msg.payload || {});
+      };
+      socket.onclose = function () {
+        if (ws !== socket) return;
+        ws = null;
+        setStatus('Reconnecting…', 'err');
+        if (joined) scheduleReconnect();
+      };
+      socket.onerror = function () { setStatus('Connection error', 'err'); };
+    }
+    function scheduleReconnect() {
+      clearTimeout(reconnectTimer);
+      var wait = Math.min(15000, 700 * Math.pow(1.6, reconnects++));
+      reconnectTimer = setTimeout(function () {
+        if (joined || !ws) connect();
+      }, wait);
+    }
+    function send(type, payload) {
+      if (!ws || ws.readyState !== 1) return false;
+      ws.send(JSON.stringify({ type: type, payload: payload || {} }));
+      return true;
+    }
+    function serverNow() { return Date.now(); }
+    function currentPosition() {
+      if (!playback || !playback.current_track) return 0;
+      var pos = Number(playback.position_ms) || 0;
+      if (playback.is_playing && playback.server_time_ms) {
+        pos += Math.max(0, serverNow() - Number(playback.server_time_ms));
+      }
+      var dur = Number(playback.current_track.duration_ms) || 0;
+      return dur > 0 ? Math.min(pos, dur) : Math.max(0, pos);
+    }
+
+    function handle(type, p) {
+      switch (type) {
+        case 'sync_state':
+          snap = p;
+          me.id = p.user_id || '';
+          me.name = p.name || me.name;
+          me.isHost = !!p.is_host;
+          me.isCoHost = !!p.cohost_id && p.cohost_id === me.id;
+          people = p.participants || [];
+          chat = p.chat_history || [];
+          playback = p.playback || null;
+          queue = (p.playback && p.playback.queue) || [];
+          if (p.permanent && p.room_name) roomCode = p.room_code || roomCode;
+          $('join-view').classList.add('hidden');
+          $('room-view').classList.remove('hidden');
+          renderRoom();
+          applyPlayback(playback, 'sync');
+          break;
+        case 'sync_playback':
+          playback = p;
+          queue = p.queue || queue;
+          renderPlayback();
+          renderQueue();
+          applyPlayback(p, p.action || 'sync');
+          break;
+        case 'queue_updated':
+          queue = p.queue || [];
+          renderQueue();
+          break;
+        case 'chat_message':
+          chat.push(p);
+          if (chat.length > 200) chat.shift();
+          renderChat(true);
+          break;
+        case 'user_joined':
+          if (p.user_id && !people.some(function (x) { return x.user_id === p.user_id; })) {
+            people.push({ user_id: p.user_id, name: p.name || 'Listener', is_host: !!p.is_host, is_cohost: !!p.is_cohost });
+          }
+          renderPeople();
+          break;
+        case 'user_left':
+          people = people.filter(function (x) { return x.user_id !== p.user_id; });
+          renderPeople();
+          break;
+        case 'host_changed':
+          if (p.host_id) {
+            people.forEach(function (x) { x.is_host = x.user_id === p.host_id || x.user_id === p.cohost_id; x.is_cohost = x.user_id === p.cohost_id; });
+            me.isHost = p.host_id === me.id;
+            me.isCoHost = p.cohost_id === me.id;
+          }
+          renderPeople();
+          renderMode();
+          break;
+        case 'cohost_changed':
+          people.forEach(function (x) { x.is_cohost = x.user_id === p.cohost_id; });
+          me.isCoHost = p.cohost_id === me.id;
+          renderPeople();
+          renderMode();
+          break;
+        case 'room_mode_changed':
+          if (snap) snap.room_mode = p.room_mode;
+          renderMode();
+          break;
+        case 'cooldown':
+          showToast('That control is on cooldown for this room');
+          break;
+        case 'error':
+          showToast(p.message || 'The room refused that action');
+          break;
+        case 'pong':
+          break;
+        default:
+          break;
+      }
+    }
+
+    function renderRoom() {
+      renderPlayback();
+      renderPeople();
+      renderQueue();
+      renderChat();
+      renderMode();
+      $('room-pill').textContent = roomCode ? 'Room ' + roomCode : 'Room';
+    }
+    function renderPlayback() {
+      var t = playback && playback.current_track;
+      var label = $('now-label');
+      if (!t) {
+        label.textContent = 'Waiting for the host';
+        $('title').textContent = 'Nothing playing yet';
+        $('artist').textContent = 'The room will start when the host presses play.';
+        $('art').style.visibility = 'hidden';
+        $('stage-empty').classList.add('hidden');
+        $('play').textContent = '▶';
+        $('dur').textContent = '0:00';
+        $('pos').textContent = '0:00';
+        return;
+      }
+      label.textContent = playback.is_playing ? 'Now playing' : 'Paused';
+      $('title').textContent = t.title || 'Unknown track';
+      $('artist').textContent = (t.artist || 'Unknown artist') + (t.album ? ' · ' + t.album : '');
+      if (t.artwork_url) {
+        $('art').src = t.artwork_url;
+        $('art').style.visibility = 'visible';
+      } else {
+        $('art').style.visibility = 'hidden';
+      }
+      $('play').textContent = playback.is_playing ? '❚❚' : '▶';
+      var dur = Number(t.duration_ms) || 0;
+      $('dur').textContent = fmt(dur);
+      var pos = currentPosition();
+      $('pos').textContent = fmt(pos);
+      if (dur > 0 && document.activeElement !== $('seek')) $('seek').value = String(Math.round(pos / dur * 1000));
+      var canPlay = isYouTubeId(trackId(t));
+      $('stage-empty').classList.toggle('hidden', canPlay);
+      if (!canPlay) {
+        $('tap-listen').classList.add('hidden');
+      } else if (!ytReady || !userWantsPlay) {
+        $('tap-listen').classList.remove('hidden');
+      } else {
+        $('tap-listen').classList.add('hidden');
+      }
+      $('play').disabled = !canPlay;
+      $('prev').disabled = !canPlay;
+      $('next').disabled = !canPlay;
+      $('seek').disabled = !canPlay;
+      $('mode-pill').textContent = canPlay ? ((playback.is_playing ? 'In sync' : 'Paused') + ' · ' + (Math.round(pos / 1000)) + 's') : 'App-only track';
+    }
+    function renderPeople() {
+      var box = $('people');
+      box.innerHTML = '';
+      if (!people.length) { box.innerHTML = '<div class="msg sys">Nobody here yet.</div>'; return; }
+      people.slice().sort(function (a, b) { return (b.is_host ? 1 : 0) - (a.is_host ? 1 : 0); }).forEach(function (p) {
+        var row = document.createElement('div');
+        row.className = 'person';
+        var dot = document.createElement('span'); dot.className = 'dot';
+        var name = document.createElement('span'); name.textContent = (p.name || 'Listener') + (p.user_id === me.id ? ' (you)' : '');
+        row.appendChild(dot); row.appendChild(name);
+        if (p.is_host || p.is_cohost) {
+          var tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = p.is_cohost ? 'Co-host' : 'Host';
+          row.appendChild(tag);
+        }
+        box.appendChild(row);
+      });
+      $('people-count').textContent = String(people.length);
+      $('people-pill').textContent = people.length + (people.length === 1 ? ' listening' : ' listening');
+    }
+    function renderQueue() {
+      var box = $('queue');
+      box.innerHTML = '';
+      var upcoming = queue || [];
+      if (!upcoming.length) { box.innerHTML = '<div class="msg sys">The host hasn\'t shared a queue yet.</div>'; return; }
+      upcoming.forEach(function (t, i) {
+        var row = document.createElement('div'); row.className = 'track';
+        var num = document.createElement('span'); num.className = 'track-num'; num.textContent = String(i + 1).padStart(2, '0');
+        var body = document.createElement('div'); body.className = 'track-body';
+        var title = document.createElement('div'); title.className = 'track-title'; title.textContent = t.title || 'Unknown';
+        var artist = document.createElement('div'); artist.className = 'track-artist'; artist.textContent = t.artist || '';
+        body.appendChild(title); body.appendChild(artist); row.appendChild(num); row.appendChild(body); box.appendChild(row);
+      });
+      $('queue-count').textContent = String(upcoming.length);
+    }
+    function renderChat(scroll) {
+      var box = $('chat');
+      box.innerHTML = '';
+      chat.slice(-120).forEach(function (m) {
+        var row = document.createElement('div');
+        row.className = 'msg';
+        var who = document.createElement('b'); who.textContent = (m.user_name || 'Listener') + ': ';
+        row.appendChild(who); row.appendChild(document.createTextNode(m.text || ''));
+        box.appendChild(row);
+      });
+      if (!chat.length) { box.innerHTML = '<div class="msg sys">No messages yet. Say hi.</div>'; }
+      if (scroll) box.scrollTop = box.scrollHeight;
+    }
+    function renderMode() {
+      var mode = (snap && snap.room_mode) || 'host_only';
+      var canControl = mode === 'collaborative' || me.isHost || me.isCoHost;
+      $('mode-pill').textContent = (canControl ? 'You can control' : 'Host controls') + ' · ' + (mode === 'collaborative' ? 'Open DJ' : 'Host only');
+      $('prev').disabled = !canControl; $('next').disabled = !canControl; $('seek').disabled = !canControl; $('play').disabled = !canControl;
+    }
+
+    function applyPlayback(p, action) {
+      if (!p || !p.current_track) { renderPlayback(); return; }
+      var id = trackId(p.current_track);
+      if (!isYouTubeId(id)) {
+        if (yt && ytVideoId) { try { yt.pauseVideo(); } catch (e) {} }
+        ytVideoId = '';
+        renderPlayback();
+        return;
+      }
+      var target = currentPosition();
+      var changed = id !== ytVideoId;
+      ytVideoId = id;
+      if (!ytReady) {
+        // The API callback will load the pending video once ready.
+        renderPlayback();
+        return;
+      }
+      if (changed) {
+        applyingRemote = true;
+        try {
+          yt.loadVideoById({ videoId: id, startSeconds: Math.max(0, target / 1000) });
+        } catch (e) { showToast('Could not start the video'); }
+        setTimeout(function () { applyingRemote = false; }, 900);
+      } else if (action === 'seek' || action === 'sync') {
+        var drift = Math.abs((yt.getCurrentTime ? yt.getCurrentTime() * 1000 : target) - target);
+        if (drift > 1200) {
+          applyingRemote = true;
+          try { yt.seekTo(Math.max(0, target / 1000), true); } catch (e) {}
+          setTimeout(function () { applyingRemote = false; }, 500);
+        }
+      }
+      applyingRemote = true;
+      try {
+        if (p.is_playing) {
+          if (userWantsPlay) yt.playVideo();
+        } else {
+          yt.pauseVideo();
+        }
+      } catch (e) {}
+      setTimeout(function () { applyingRemote = false; }, 450);
+      renderPlayback();
+    }
+
+    function action(name, extra) {
+      var canControl = (snap && snap.room_mode === 'collaborative') || me.isHost || me.isCoHost;
+      if (!canControl) { showToast('Only the host can control this room'); return; }
+      var payload = { action: name, position_ms: Math.round(currentPosition()), client_time_ms: serverNow() };
+      if (extra) Object.keys(extra).forEach(function (k) { payload[k] = extra[k]; });
+      if (!send('playback_action', payload)) showToast('Not connected');
+    }
+
+    function initYouTube() {
+      if (window.YT && window.YT.Player) { createYT(); return; }
+      var tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.onerror = function () { showToast('YouTube player failed to load'); };
+      document.head.appendChild(tag);
+      window.onYouTubeIframeAPIReady = createYT;
+    }
+    function createYT() {
+      if (yt) return;
+      yt = new YT.Player('yt', {
+        width: '100%', height: '100%', videoId: '',
+        playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin },
+        events: {
+          onReady: function () {
+            ytReady = true;
+            if (ytVideoId) applyPlayback(playback, 'sync');
+          },
+          onStateChange: function (ev) {
+            if (applyingRemote || !snap) return;
+            if (ev.data === YT.PlayerState.ENDED) {
+              // The host normally advances; don't invent a queue change here.
+              return;
+            }
+            if (ev.data === YT.PlayerState.PAUSED) {
+              var canControl = snap.room_mode === 'collaborative' || me.isHost || me.isCoHost;
+              if (canControl && userWantsPlay) action('pause');
+            }
+          },
+          onError: function () {
+            $('stage-empty').classList.remove('hidden');
+            $('stage-empty').textContent = 'This upload blocks in-browser playback. The app still plays it on the host device.';
+          }
+        }
+      });
+    }
+
+    function enableAudio() {
+      userWantsPlay = true;
+      $('tap-listen').classList.add('hidden');
+      if (yt && ytReady) {
+        applyingRemote = true;
+        try {
+          if (playback && playback.current_track) yt.seekTo(Math.max(0, currentPosition() / 1000), true);
+          if (playback && playback.is_playing) yt.playVideo();
+        } catch (e) {}
+        setTimeout(function () { applyingRemote = false; }, 600);
+      }
+    }
+
+    $('join-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var code = $('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      var name = $('name').value.trim();
+      if (code.length < 3) { showToast('Enter the room code'); return; }
+      if (!name) { showToast('Pick a display name'); return; }
+      roomCode = code;
+      me.name = name;
+      try { localStorage.setItem('lw_jam_name', name); } catch (e) {}
+      joined = true;
+      history.replaceState(null, '', '/listen?code=' + encodeURIComponent(code));
+      $('join-view').classList.add('hidden');
+      $('room-view').classList.remove('hidden');
+      connect();
+    });
+
+    $('play').addEventListener('click', function () {
+      var playing = playback && playback.is_playing;
+      if (!userWantsPlay && !playing) { enableAudio(); }
+      action(playing ? 'pause' : 'play');
+    });
+    $('prev').addEventListener('click', function () { action('skip_prev'); });
+    $('next').addEventListener('click', function () { action('skip_next'); });
+    $('seek').addEventListener('change', function () {
+      var t = playback && playback.current_track;
+      if (!t) return;
+      var dur = Number(t.duration_ms) || 0;
+      action('seek', { position_ms: dur > 0 ? Math.round(dur * Number($('seek').value) / 1000) : 0 });
+    });
+    $('tap-listen').addEventListener('click', enableAudio);
+    $('chat-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = $('chat-input').value.trim();
+      if (!text) return;
+      if (send('send_chat', { text: text })) { $('chat-input').value = ''; }
+      else showToast('Not connected');
+    });
+    $('leave').addEventListener('click', function () {
+      joined = false;
+      send('leave_room', {});
+      if (ws) { try { ws.close(); } catch (e) {} }
+      ws = null;
+      $('room-view').classList.add('hidden');
+      $('join-view').classList.remove('hidden');
+      history.replaceState(null, '', '/listen');
+      setStatus('Offline', '');
+    });
+
+    // Keep the browser clock aligned to the room while playing.
+    setInterval(function () {
+      if (!playback || !ytReady || !userWantsPlay || !playback.is_playing) return;
+      var target = currentPosition();
+      var actual = yt.getCurrentTime ? yt.getCurrentTime() * 1000 : target;
+      if (Math.abs(actual - target) > 1800) {
+        applyingRemote = true;
+        try { yt.seekTo(Math.max(0, target / 1000), true); } catch (e) {}
+        setTimeout(function () { applyingRemote = false; }, 400);
+      }
+    }, 8000);
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); deferredInstall = e; $('install').classList.remove('hidden');
+    });
+    $('install').addEventListener('click', function () {
+      if (!deferredInstall) return;
+      deferredInstall.prompt(); deferredInstall = null; $('install').classList.add('hidden');
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    }
+
+    // Prefill from query / previous visit.
+    if (roomCode) $('code').value = roomCode;
+    try { var saved = localStorage.getItem('lw_jam_name'); if (saved) $('name').value = saved; } catch (e) {}
+    $('open-app').href = roomCode ? ('/?code=' + encodeURIComponent(roomCode)) : '/';
+    if (roomCode) { $('name').focus(); } else { $('code').focus(); }
+    initYouTube();
+  })();
+  </script>
+</body>
+</html>

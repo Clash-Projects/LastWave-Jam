@@ -83,7 +83,7 @@ func (r *Room) HostID() string {
 }
 
 const (
-	maxQueueLen           = protocol.MaxSharedQueue * 10 // collaborative queue_add bound
+	maxCollaborativeQueue = 50
 	maxPendingSuggestions = 20
 	maxRoomParticipants   = 1000
 )
@@ -479,7 +479,7 @@ func (r *Room) HandlePlayback(c *Client, p protocol.PlaybackActionPayload) {
 		}
 
 	case protocol.ActionQueueAdd:
-		if p.Track != nil && protocol.SanitizeTrack(p.Track) && len(r.state.Queue) < maxQueueLen {
+		if p.Track != nil && protocol.SanitizeTrack(p.Track) && len(r.state.Queue) < maxCollaborativeQueue {
 			r.state.Queue = append(r.state.Queue, *p.Track)
 		}
 

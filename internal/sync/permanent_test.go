@@ -2,6 +2,7 @@ package sync
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -292,6 +293,64 @@ func TestQueue_AdminSharesReadOnly(t *testing.T) {
 	room.Leave(host)
 	if len(room.state.Queue) != 0 {
 		t.Fatal("queue should clear on admin change")
+	}
+}
+
+func TestQueue_AdminSharesUpToMaxSharedQueue(t *testing.T) {
+	host, guest := mockClient("h", "H"), mockClient("g", "G")
+	room := NewRoom("ABC234", host, protocol.RoomModeCollaborative)
+	_ = room.Join(guest, "G")
+	drain(host)
+	drain(guest)
+
+	tracks := make([]protocol.TrackInfo, protocol.MaxSharedQueue+1)
+	for i := range tracks {
+		tracks[i] = protocol.TrackInfo{ID: fmt.Sprintf("track-%d", i), Title: fmt.Sprintf("Track %d", i)}
+	}
+	room.HandleQueueUpdate(host, tracks)
+
+	if len(room.state.Queue) != protocol.MaxSharedQueue || room.state.Queue[protocol.MaxSharedQueue-1].ID != fmt.Sprintf("track-%d", protocol.MaxSharedQueue-1) {
+		t.Fatalf("stored queue should contain first %d tracks, got %d", protocol.MaxSharedQueue, len(room.state.Queue))
+	}
+
+	update := hasType(drain(guest), protocol.MsgTypeQueueUpdated)
+	if update == nil {
+		t.Fatal("guest should receive queue_updated")
+	}
+	var payload struct {
+		Queue    []protocol.TrackInfo `json:"queue"`
+		HostID   string               `json:"host_id"`
+		Revision int64                `json:"revision"`
+	}
+	if err := json.Unmarshal(update.Payload, &payload); err != nil {
+		t.Fatalf("decode queue_updated payload: %v", err)
+	}
+	if len(payload.Queue) != protocol.MaxSharedQueue || payload.Queue[len(payload.Queue)-1].ID != fmt.Sprintf("track-%d", protocol.MaxSharedQueue-1) || payload.HostID != host.ID || payload.Revision == 0 {
+		t.Fatalf("queue_updated should preserve queue, host_id, revision; got queue=%d host=%q revision=%d", len(payload.Queue), payload.HostID, payload.Revision)
+	}
+
+	joiner := mockClient("n", "N")
+	if err := room.Join(joiner, "N"); err != nil {
+		t.Fatal(err)
+	}
+	var state protocol.SyncStatePayload
+	if err := json.Unmarshal(hasType(drain(joiner), protocol.MsgTypeSyncState).Payload, &state); err != nil {
+		t.Fatalf("decode sync_state: %v", err)
+	}
+	if len(state.Playback.Queue) != protocol.MaxSharedQueue || state.Playback.Queue[len(state.Playback.Queue)-1].ID != fmt.Sprintf("track-%d", protocol.MaxSharedQueue-1) {
+		t.Fatalf("sync_state should include all %d shared tracks, got %d", protocol.MaxSharedQueue, len(state.Playback.Queue))
+	}
+}
+
+func TestQueue_CollaborativeQueueAddRemainsBounded(t *testing.T) {
+	host := mockClient("h", "H")
+	room := NewRoom("ABC234", host, protocol.RoomModeCollaborative)
+	for i := 0; i < maxCollaborativeQueue+1; i++ {
+		track := &protocol.TrackInfo{ID: fmt.Sprintf("track-%d", i), Title: fmt.Sprintf("Track %d", i)}
+		room.HandlePlayback(host, protocol.PlaybackActionPayload{Action: protocol.ActionQueueAdd, Track: track})
+	}
+	if len(room.state.Queue) != maxCollaborativeQueue {
+		t.Fatalf("queue_add should stop at %d, got %d", maxCollaborativeQueue, len(room.state.Queue))
 	}
 }
 

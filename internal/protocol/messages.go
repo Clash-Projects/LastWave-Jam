@@ -199,8 +199,8 @@ type SuggestionReceivedPayload struct {
 	Track        *TrackInfo `json:"track"`
 }
 
-// MaxSharedQueue caps how many upcoming tracks the admin shares with the room.
-const MaxSharedQueue = 5
+// MaxSharedQueue caps how many upcoming tracks the host shares with the room.
+const MaxSharedQueue = 200
 
 // QueueUpdatePayload is sent by the main host to publish their upcoming queue.
 type QueueUpdatePayload struct {

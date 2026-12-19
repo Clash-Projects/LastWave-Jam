@@ -283,4 +283,4 @@ val currentPos = if (isPlaying) {
 
 ## License
 
-Part of the open-source LastWave ecosystem. Distributed under the MIT License.
+Part of the open-source LastWave ecosystem. Distributed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for details.
